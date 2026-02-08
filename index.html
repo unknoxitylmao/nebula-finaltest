@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>nebula infinite</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&display=swap');
+        
+        :root { 
+            --main-clr: #0ff; 
+            --accent-clr: #f0f; 
+            --font-main: 'orbitron', sans-serif; 
+        }
+        
+        body { 
+            margin: 0; background: #000; color: var(--main-clr); 
+            font-family: var(--font-main); overflow: hidden; 
+            touch-action: none; text-transform: lowercase;
+            width: 100vw; height: 100vh;
+            user-select: none; -webkit-user-select: none;
+        }
+
+        canvas { display: block; width: 100%; height: 100%; }
+        
+        .ui-layer {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            z-index: 100; pointer-events: none;
+        }
+
+        .overlay {
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            text-align: center; padding: 30px;
+            pointer-events: auto;
+            transition: opacity 0.4s ease, visibility 0.4s;
+        }
+
+        .hidden { opacity: 0; visibility: hidden; pointer-events: none; position: absolute; }
+        
+        h1 { font-size: clamp(2rem, 8vw, 3.5rem); letter-spacing: 5px; margin: 0; text-shadow: 0 0 20px var(--main-clr); }
+        .desc { color: #fff; text-shadow: 0 0 10px #fff; font-style: italic; margin: 10px 0 30px 0; letter-spacing: 2px; }
+        
+        .btn {
+            margin-top: 15px; padding: 12px 40px; min-width: 240px;
+            border: 2px solid var(--main-clr); background: transparent;
+            color: var(--main-clr); font-family: inherit; cursor: pointer;
+            font-size: 1.1rem; font-weight: bold;
+            box-shadow: 0 0 8px var(--main-clr); text-shadow: 0 0 5px var(--main-clr);
+            transition: all 0.2s;
+        }
+        .btn:active { background: var(--main-clr); color: #000; }
+
+        .setting-box { width: 280px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; text-align: left; }
+        .setting-row { display: flex; justify-content: space-between; align-items: center; }
+        label { font-size: 0.8rem; color: #888; }
+        
+        select { background: #111; color: #fff; border: 1px solid var(--main-clr); padding: 5px; font-family: inherit; width: 100%; text-transform: lowercase; }
+
+        .manual-text { color: #fff; font-size: 0.85rem; line-height: 1.4; text-align: left; max-width: 320px; margin-bottom: 20px; border-left: 2px solid var(--main-clr); padding-left: 15px; max-height: 50vh; overflow-y: auto; }
+
+        .footer-island {
+            position: absolute; bottom: 40px; left: 0; width: 100%;
+            display: flex; flex-direction: column; align-items: center;
+            gap: 12px; z-index: 500; pointer-events: auto; transition: opacity 0.5s;
+        }
+        
+        .tiktok-btn { border-color: var(--accent-clr); color: var(--accent-clr); font-size: 0.8rem; padding: 8px 20px; min-width: auto; }
+
+        #hud { position: absolute; top: 0; left: 0; width: 100%; height: 80px; display: flex; justify-content: space-around; align-items: center; pointer-events: none; z-index: 10; font-size: 1.4rem; font-weight: bold; }
+        #exit-btn { position: absolute; top: 20px; right: 20px; padding: 10px 20px; min-width: auto; border: 2px solid var(--accent-clr); color: var(--accent-clr); display: none; z-index: 1000; background: #000; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="hud">
+        <div>sector: <span id="lvl">1</span></div>
+        <div>best: <span id="high">0</span></div>
+    </div>
+
+    <button id="exit-btn" class="btn">exit</button>
+
+    <div class="ui-layer">
+        <div id="menu" class="overlay">
+            <h1>nebula infinite</h1>
+            <p class="desc">test your limits to hell</p>
+            <button class="btn" id="start-btn">start mission</button>
+            <button class="btn" id="open-settings">system</button>
+            <button class="btn" id="open-help">how to play</button>
+        </div>
+
+        <div id="help-menu" class="overlay hidden">
+            <h1>manual</h1>
+            <div class="manual-text">
+                • <b>mobile:</b> touch and hold anywhere. the ball pulls toward your finger.<br><br>
+                • <b>desktop:</b> use wasd or arrow keys to apply thrust in any direction.<br><br>
+                • <b>zoom:</b> the lens is zoomed out 50% for better tactical awareness.<br><br>
+                • <b>objective:</b> reach the glowing purple ring at the top to advance sectors.<br><br>
+                • <b>danger:</b> touching walls or leaving screen bounds results in death.
+            </div>
+            <button class="btn" id="close-help">understood</button>
+        </div>
+
+        <div id="settings-menu" class="overlay hidden">
+            <h1>modifications</h1>
+            <div class="setting-box">
+                <div class="setting-row"><label>invincibility (solid)</label><input type="checkbox" id="invinc-toggle"></div>
+                <div class="setting-row"><label>noclip (ghost)</label><input type="checkbox" id="noclip-toggle"></div>
+                
+                <label>font style</label>
+                <select id="font-select">
+                    <option value="'orbitron', sans-serif">cyber orbitron</option>
+                    <option value="'courier new', monospace">classic courier</option>
+                    <option value="impact, sans-serif">heavy impact</option>
+                </select>
+
+                <label>interface color</label><input type="color" id="color-picker" value="#00ffff" style="width:100%">
+                <label>sensitivity</label><input type="range" id="sens-slider" min="0.1" max="1.0" step="0.05" value="0.25" style="width:100%">
+            </div>
+            <button class="btn" id="close-settings">save</button>
+        </div>
+    </div>
+
+    <div class="footer-island" id="footer">
+        <div id="dev-credit" style="font-size:0.8rem; color:#fff;">developed by migueleltercer</div>
+        <button class="btn tiktok-btn" id="tiktok-btn">my tiktok</button>
+    </div>
+
+    <canvas id="g"></canvas>
+
+<script>
+    const canvas = document.getElementById('g'), ctx = canvas.getContext('2d');
+    const menu = document.getElementById('menu'), helpMenu = document.getElementById('help-menu'), 
+          settingsMenu = document.getElementById('settings-menu'),
+          footer = document.getElementById('footer'), exitBtn = document.getElementById('exit-btn');
+
+    let w, h, player, walls = [], goal, level = 1, active = false;
+    let touchX = 0, touchY = 0, isTouching = false, isDead = false, particles = [], trail = [];
+    let keys = {};
+    let themeColor = '#00ffff', sensitivity = 0.25, isInvincible = false, isNoclip = false;
+    
+    // zoom variable
+    const zoom = 0.5;
+
+    let highscore = parseInt(localStorage.getItem('nebula_high')) || 0;
+    document.getElementById('high').innerText = highscore;
+
+    function resize() { 
+        w = canvas.width = window.innerWidth; 
+        h = canvas.height = window.innerHeight; 
+    }
+    
+    document.getElementById('start-btn').onclick = () => { menu.classList.add('hidden'); footer.style.opacity = '0'; exitBtn.style.display = 'block'; active = true; level = 1; initLevel(); };
+    document.getElementById('open-help').onclick = () => { menu.classList.add('hidden'); helpMenu.classList.remove('hidden'); };
+    document.getElementById('close-help').onclick = () => { helpMenu.classList.add('hidden'); menu.classList.remove('hidden'); };
+    document.getElementById('open-settings').onclick = () => { menu.classList.add('hidden'); settingsMenu.classList.remove('hidden'); };
+    
+    document.getElementById('close-settings').onclick = () => {
+        themeColor = document.getElementById('color-picker').value;
+        sensitivity = parseFloat(document.getElementById('sens-slider').value);
+        isInvincible = document.getElementById('invinc-toggle').checked;
+        isNoclip = document.getElementById('noclip-toggle').checked;
+        const selectedFont = document.getElementById('font-select').value;
+        document.documentElement.style.setProperty('--main-clr', themeColor);
+        document.documentElement.style.setProperty('--font-main', selectedFont);
+        settingsMenu.classList.add('hidden'); menu.classList.remove('hidden');
+    };
+
+    document.getElementById('tiktok-btn').onclick = () => window.open('https://www.tiktok.com/@migueleltercer', '_blank');
+    exitBtn.onclick = () => { active = false; exitBtn.style.display = 'none'; menu.classList.remove('hidden'); footer.style.opacity = '1'; };
+
+    function initLevel() {
+        document.getElementById('lvl').innerText = level;
+        // logic is calculated in unscaled coordinates, then rendered with zoom
+        player = { x: (w/zoom)/2, y: (h/zoom) - 100, vx: 0, vy: 0, r: 15 };
+        goal = { x: (w/zoom)/2, y: 150, r: 50 };
+        walls = [];
+        trail = [];
+        let count = 5 + Math.min(Math.floor(level / 3), 10);
+        let worldW = w / zoom;
+        let worldH = h / zoom;
+        
+        for(let i=0; i<count; i++){
+            let y = (worldH - 350) - (i * ((worldH - 600) / count));
+            let gap = Math.max(280 - (level * 2), 180);
+            let gapX = (worldW * 0.1) + Math.random() * (worldW * 0.8 - gap);
+            walls.push({x:0, y:y, w:gapX, h:25}, {x:gapX+gap, y:y, w:worldW, h:25});
+        }
+    }
+
+    function update() {
+        if(!active || isDead) return;
+
+        let worldW = w / zoom;
+        let worldH = h / zoom;
+
+        if(isTouching) {
+            // translate touch screen coords to world coords
+            let tx = touchX / zoom;
+            let ty = touchY / zoom;
+            let dx = tx - player.x, dy = ty - player.y, dist = Math.hypot(dx, dy);
+            if(dist > 5) { player.vx += (dx / dist) * sensitivity; player.vy += (dy / dist) * sensitivity; }
+        }
+        
+        const kSens = sensitivity * 1.5;
+        if(keys['w'] || keys['arrowup']) player.vy -= kSens;
+        if(keys['s'] || keys['arrowdown']) player.vy += kSens;
+        if(keys['a'] || keys['arrowleft']) player.vx -= kSens;
+        if(keys['d'] || keys['arrowright']) player.vx += kSens;
+
+        player.vx *= 0.98; player.vy *= 0.98;
+        player.x += player.vx; player.y += player.vy;
+
+        trail.push({x: player.x, y: player.y});
+        if(trail.length > 15) trail.shift();
+
+        if(player.x < player.r) { player.x = player.r; player.vx *= -0.5; }
+        if(player.x > worldW - player.r) { player.x = worldW - player.r; player.vx *= -0.5; }
+        if(player.y < player.r) { player.y = player.r; player.vy *= -0.5; }
+        if(player.y > worldH - player.r) { 
+            if(!isInvincible && !isNoclip) die(); 
+            else { player.y = worldH - player.r; player.vy *= -0.5; }
+        }
+
+        walls.forEach(wl => {
+            if(player.x+player.r > wl.x && player.x-player.r < wl.x+wl.w && player.y+player.r > wl.y && player.y-player.r < wl.y+wl.h) {
+                if(isNoclip) { }
+                else if(isInvincible) {
+                    if (Math.abs(player.y - wl.y) < 15 || Math.abs(player.y - (wl.y+wl.h)) < 15) player.vy *= -0.8;
+                    else player.vx *= -0.8;
+                } else { die(); }
+            }
+        });
+
+        if(Math.hypot(player.x-goal.x, player.y-goal.y) < goal.r) { 
+            level++; 
+            if(level > highscore) { highscore = level; localStorage.setItem('nebula_high', highscore); document.getElementById('high').innerText = level; }
+            initLevel(); 
+        }
+    }
+
+    function die() {
+        isDead = true;
+        for(let i=0; i<20; i++) particles.push({x: player.x, y: player.y, vx: (Math.random()-0.5)*15, vy: (Math.random()-0.5)*15, life: 1, r: Math.random()*5+2});
+        setTimeout(() => { isDead = false; initLevel(); }, 800);
+    }
+
+    function draw() {
+        ctx.fillStyle = '#000'; ctx.fillRect(0,0,w,h);
+        if(!active) { requestAnimationFrame(draw); return; }
+
+        ctx.save();
+        ctx.scale(zoom, zoom); // apply the 50% zoom out
+
+        particles.forEach((p, i) => {
+            p.x += p.vx; p.y += p.vy; p.life -= 0.02;
+            ctx.fillStyle = `rgba(0, 255, 255, ${p.life})`;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
+            if(p.life <= 0) particles.splice(i, 1);
+        });
+
+        trail.forEach((t, i) => {
+            ctx.fillStyle = themeColor;
+            ctx.globalAlpha = i / trail.length * 0.4;
+            ctx.beginPath(); ctx.arc(t.x, t.y, player.r * (i / trail.length), 0, 7); ctx.fill();
+        });
+        ctx.globalAlpha = 1.0;
+
+        if(isTouching && !isDead) {
+            ctx.strokeStyle = themeColor; ctx.setLineDash([10, 10]);
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(touchX/zoom, touchY/zoom); ctx.stroke(); ctx.setLineDash([]);
+            ctx.lineWidth = 1;
+        }
+
+        // draw walls
+        ctx.shadowBlur = 20; ctx.shadowColor = themeColor; ctx.fillStyle = themeColor;
+        walls.forEach(wl => ctx.fillRect(wl.x, wl.y, wl.w, wl.h));
+
+        // draw goal with pulse glow
+        let pulse = 15 + Math.sin(Date.now() / 200) * 10;
+        ctx.shadowBlur = pulse; ctx.shadowColor = '#f0f';
+        ctx.strokeStyle = '#f0f'; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.arc(goal.x, goal.y, goal.r, 0, 7); ctx.stroke();
+        
+        if(!isDead) {
+            ctx.shadowBlur = 15; ctx.shadowColor = themeColor;
+            ctx.globalAlpha = isNoclip ? 0.4 : 1.0;
+            ctx.fillStyle = (isTouching || Object.values(keys).some(v => v)) ? '#fff' : themeColor;
+            ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, 7); ctx.fill();
+            ctx.globalAlpha = 1.0;
+        }
+
+        ctx.restore();
+        
+        update(); requestAnimationFrame(draw);
+    }
+
+    window.addEventListener('keydown', (e) => keys[e.key.toLowerCase()] = true);
+    window.addEventListener('keyup', (e) => keys[e.key.toLowerCase()] = false);
+
+    const input = (e) => {
+        if(e.target.closest('.btn') || e.target.closest('input') || e.target.closest('select')) return;
+        isTouching = true;
+        const p = e.touches ? e.touches[0] : e;
+        touchX = p.clientX; touchY = p.clientY;
+    };
+    window.addEventListener('mousedown', input);
+    window.addEventListener('mousemove', (e) => { if(isTouching) { touchX = e.clientX; touchY = e.clientY; } });
+    window.addEventListener('mouseup', () => isTouching = false);
+    window.addEventListener('touchstart', input, {passive: false});
+    window.addEventListener('touchmove', (e) => { if(isTouching) { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; } }, {passive: false});
+    window.addEventListener('touchend', () => isTouching = false);
+    window.addEventListener('resize', resize); resize(); draw();
+</script>
+</body>
+</html>
